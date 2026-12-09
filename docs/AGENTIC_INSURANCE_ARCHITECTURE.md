@@ -20,7 +20,7 @@ The selected operating mode is **AI performs preparation and analysis; an author
 
 ## Initial implementation slice
 
-The first working slice is a submission review from structured intake text. It runs specialist agents for intake completeness, coverage considerations and underwriting readiness, then synthesizes a single review. It must label carrier matching as unavailable unless approved appetite data is connected. It stores the run in the app.agent_runs table and marks it awaiting_human_review.
+The first working slice is a submission review from structured intake text. When OPENAI_API_KEY is configured, it runs specialist AI agents for intake completeness, coverage considerations and underwriting readiness, then synthesizes a single review. Without a key, it runs a clearly labeled deterministic demo checklist so the workflow can be exercised without paid API usage; demo output is not AI analysis. Both modes label carrier matching as unverified unless approved appetite data is connected. The review is stored in app.agent_runs and marked awaiting_human_review.
 
 Document upload/OCR, carrier data retrieval, email connectors, comparative rating and live quote workflows are later slices. Do not imply those capabilities are active until their integrations are implemented and tested.
 
@@ -38,7 +38,7 @@ Document upload/OCR, carrier data retrieval, email connectors, comparative ratin
 ## Required production gates
 
 1. Apply and verify database migrations on a Neon preview branch, then separately approve production migration.
-2. Configure OPENAI_API_KEY and OPENAI_MODEL as Netlify server-side environment variables.
+2. For live AI mode, configure OPENAI_API_KEY and OPENAI_MODEL as Netlify server-side environment variables. Demo mode does not require an API key.
 3. Verify agency membership and RLS using at least two agencies and cross-tenant negative tests.
 4. Add document storage with private access, malware scanning, size limits and extraction provenance.
 5. Load licensed, current carrier appetite materials with source URL/document, state, effective date, expiry/review date and version.

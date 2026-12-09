@@ -131,7 +131,7 @@ CREATE OR REPLACE FUNCTION app.decide_agent_approval(
 ) RETURNS void
 LANGUAGE plpgsql SECURITY DEFINER
 SET search_path = app, pg_temp SET row_security = off
-AS $
+AS $agent_approval$
 DECLARE
   v_agency_id uuid;
   v_user_id uuid;
@@ -168,7 +168,7 @@ BEGIN
     RAISE EXCEPTION 'Approval was already decided';
   END IF;
 END
-$;
+$agent_approval$;
 
 REVOKE ALL ON FUNCTION app.decide_agent_approval(uuid, text, text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION app.decide_agent_approval(uuid, text, text) TO galini_app, galini_runtime;

@@ -91,7 +91,7 @@ CREATE POLICY agent_runs_insert_agency_scope ON app.agent_runs
       submission_id IS NULL
       OR EXISTS (
         SELECT 1 FROM app.submissions s
-        WHERE s.id = submission_id AND s.agency_id = agency_id
+        WHERE s.id = agent_runs.submission_id AND s.agency_id = agent_runs.agency_id
       )
     )
   );
@@ -107,6 +107,10 @@ CREATE POLICY agent_approvals_insert_agency_scope ON app.agent_approvals
   WITH CHECK (
     requested_by = app.current_app_user_id()
     AND (app.has_active_membership(agency_id) OR app.is_site_admin())
+    AND EXISTS (
+      SELECT 1 FROM app.agent_runs r
+      WHERE r.id = agent_run_id AND r.agency_id = agency_id
+    )
   );
 
 DROP POLICY IF EXISTS agent_approvals_update_admin_only ON app.agent_approvals;

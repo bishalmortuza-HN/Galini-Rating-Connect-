@@ -1,6 +1,7 @@
 import { neon } from "@neondatabase/serverless";
 import { auth } from "@/lib/auth/server";
 import { runInsuranceSubmissionReview } from "@/lib/ai/insurance-agents";
+import { buildDemoInsuranceReview } from "@/lib/ai/insurance-demo";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -19,7 +20,6 @@ export async function POST(request: Request) {
   const user = data?.user as SessionUser | undefined;
   if (error || !user?.id) return errorResponse("Sign in required.", 401);
   if (!process.env.DATABASE_URL) return errorResponse("Database is not configured.", 503);
-  if (!process.env.OPENAI_API_KEY) return errorResponse("AI service is not configured. Add the server-side OPENAI_API_KEY in Netlify.", 503, "AI_NOT_CONFIGURED");
 
   let body: Record<string, unknown>;
   try {
@@ -59,7 +59,9 @@ export async function POST(request: Request) {
     if (!membership) return errorResponse("An active account and approved agency membership are required.", 403, "AGENCY_MEMBERSHIP_REQUIRED");
 
     const input = { lineOfBusiness, state, riskDescription, requestedCoverage, carrierGuidelines };
-    const result = await runInsuranceSubmissionReview(input);
+    const result = process.env.OPENAI_API_KEY
+      ? { ...(await runInsuranceSubmissionReview(input)), demoMode: false }
+      : buildDemoInsuranceReview(input);
 
     const saved = await sql.transaction([
       sql`select set_config('app.user_id', ${user.id}, true)`,
@@ -88,11 +90,12 @@ export async function POST(request: Request) {
       specialistFindings: result.specialistFindings,
       model: result.model,
       humanApprovalRequired: true,
+      demoMode: result.demoMode,
     }, { status: 201, headers: { "Cache-Control": "no-store" } });
   } catch (cause) {
     console.error("[api/ai/insurance-review] failed", cause);
     return errorResponse(
-      "The review could not be completed. Confirm the OpenAI key, database migration 0004, and agency access.",
+      "The review could not be completed. Confirm database migration 0004 and agency access.",
       503,
       "INSURANCE_REVIEW_FAILED"
     );

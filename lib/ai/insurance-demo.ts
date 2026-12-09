@@ -7,6 +7,7 @@ function hasAny(text: string, terms: string[]) {
 
 export function buildDemoInsuranceReview(input: InsuranceReviewInput) {
   const risk = input.riskDescription;
+  const combinedDetails = `${input.riskDescription}\n${input.requestedCoverage || ""}`;
   const missing: string[] = [];
   const checks: Array<[string, string[]]> = [
     ["Annual gross sales / receipts", ["sales", "revenue", "gross receipts"]],
@@ -18,7 +19,7 @@ export function buildDemoInsuranceReview(input: InsuranceReviewInput) {
     ["Requested limits and deductibles", ["limit", "deductible", "each occurrence", "aggregate"]],
   ];
   for (const [label, terms] of checks) {
-    if (!hasAny(risk, terms)) missing.push(label);
+    if (!hasAny(combinedDetails, terms)) missing.push(label);
   }
 
   const requested = input.requestedCoverage?.trim() || "Not specified";

@@ -17,8 +17,8 @@ Configure these values in Netlify (Production and Deploy Preview contexts):
 - `NEON_AUTH_BASE_URL` — Neon Auth URL for the same Neon branch and database.
 - `NEON_AUTH_COOKIE_SECRET` — a random secret of at least 32 characters. Keep it private.
 - `NEXT_PUBLIC_NEON_AUTH_URL` — retained for compatibility with Neon client integrations. The current Next.js SDK uses the same-origin auth proxy and does not read this variable in browser code.
-- `OPENAI_API_KEY` — server-side OpenAI API key. Never expose it to browser code.
-- `OPENAI_MODEL` — optional model override. The initial agent workflow defaults to `gpt-6.2-astra`; verify model access for the API project before production use.
+- `OPENAI_API_KEY` — optional server-side OpenAI API key for live AI mode. Never expose it to browser code. Without this key, the submission workflow uses a clearly labeled deterministic demo checklist.
+- `OPENAI_MODEL` — optional model override for live AI mode. The initial agent workflow defaults to `gpt-6.2-astra`; verify model access for the API project before production use.
 
 Never commit real secrets or place them in client-side code.
 
@@ -40,7 +40,7 @@ Migration `db/migrations/0004_agentic_insurance_workflows.sql` adds agency-scope
 
 ## AI agent workspace
 
-Open `/ai-agents` after signing in. The first workflow runs specialist agents for submission intake, coverage discussion and underwriting readiness, then creates a combined review saved to the agency's activity record.
+Open `/ai-agents` after signing in. With `OPENAI_API_KEY`, the first workflow runs specialist AI agents for submission intake, coverage discussion and underwriting readiness. Without the key, it runs a deterministic demo checklist and labels the result DEMO MODE. Both modes save a review to the agency's activity record; demo output is not live AI analysis.
 
 This is an internal analysis workflow only. It does not contact carriers, retrieve live rates, submit applications, send emails, bind coverage, issue policies or certificates. Carrier appetite is marked unverified unless current guideline excerpts are supplied. A licensed human must review all output.
 

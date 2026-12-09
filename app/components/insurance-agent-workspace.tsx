@@ -10,6 +10,7 @@ type ReviewResponse = {
   specialistFindings: { intake: string; coverage: string; underwriting: string };
   model: string;
   humanApprovalRequired: boolean;
+  demoMode?: boolean;
 };
 
 const fieldStyle: React.CSSProperties = {
@@ -99,7 +100,7 @@ export default function InsuranceAgentWorkspace() {
         </p>
         {error && <div role="alert" style={{ padding: 12, borderRadius: 9, background: "#fff1f2", color: "#9f1239", fontSize: 14 }}>{error}</div>}
         <button type="submit" disabled={loading} style={{ justifySelf: "start", border: 0, borderRadius: 9, padding: "12px 18px", background: loading ? "#94a3b8" : "#183f79", color: "#fff", fontWeight: 700, cursor: loading ? "wait" : "pointer" }}>
-          {loading ? "Running specialist agents…" : "Run AI submission review"}
+          {loading ? "Preparing submission review…" : "Run submission review"}
         </button>
       </form>
 
@@ -109,6 +110,7 @@ export default function InsuranceAgentWorkspace() {
             <div>
               <h2 style={{ fontSize: 21, margin: "0 0 5px" }}>Submission review</h2>
               <div style={{ color: "#64748b", fontSize: 12 }}>Run {result.runId} · {result.model}</div>
+              {result.demoMode && <div style={{ marginTop: 6, color: "#92400e", fontSize: 12, fontWeight: 700 }}>DEMO MODE — no API key required; rule-based checklist, not live AI.</div>}
             </div>
             <span style={{ alignSelf: "start", background: "#fff7ed", color: "#9a3412", padding: "6px 10px", borderRadius: 99, fontSize: 12, fontWeight: 700 }}>Awaiting human review</span>
           </div>

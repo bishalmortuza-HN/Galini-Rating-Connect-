@@ -34,7 +34,7 @@ const lines = [
 const initialSubmissions: Submission[] = [];
 const nav = [
   { group: "WORKSPACE", items: [
-    { name: "Overview", icon: LayoutDashboard }, { name: "New Quote", icon: Plus },
+    { name: "Overview", icon: LayoutDashboard }, { name: "AI Agent Workspace", icon: Sparkles }, { name: "New Quote", icon: Plus },
     { name: "Submissions", icon: ClipboardList }, { name: "Appetite Finder", icon: Sparkles },
     { name: "Quote Comparison", icon: SlidersHorizontal }, { name: "Policies & Renewals", icon: FileText },
   ]},
@@ -93,6 +93,7 @@ export default function Dashboard() {
   ), [submissions, query]);
 
   const chooseNav = (name: string) => {
+    if (name === "AI Agent Workspace") { window.location.assign("/ai-agents"); return; }
     setActive(name); setMobileOpen(false);
     if (name === "New Quote") setShowQuote(true);
   };

@@ -26,7 +26,8 @@ Document upload/OCR, carrier data retrieval, email connectors, comparative ratin
 
 ## Data and security
 
-- All run and approval records are tenant-scoped by agency_id and PostgreSQL row-level security.
+- All run and approval records are tenant-scoped by agency_id and PostgreSQL row-level security. Linked submissions and approval records must belong to the same agency as their parent run.
+- Approval decisions are recorded through the guarded `app.decide_agent_approval` database function. Runtime roles cannot directly update or delete run/approval records; the function checks agency-admin/site-admin authority and stamps the authenticated reviewer and decision time.
 - Do not expose one agency's data, prompts, documents or run history to another agency.
 - Store API keys only as server-side secrets. Never store carrier portal passwords in plain text or ask users to paste credentials into notes.
 - Minimize personal data sent to the model. Do not send Social Security numbers, payment-card data, bank credentials or other unnecessary sensitive data.

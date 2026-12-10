@@ -15,12 +15,14 @@ export default async function AdminPage() {
   try {
     if (!process.env.DATABASE_URL) throw new Error("Database is not configured.");
     const sql = neon(process.env.DATABASE_URL);
-    const rows = await sql`
-      select site_role, status
-      from app.users
-      where auth_subject = ${data.user.id}
-      limit 1
-    `;
+    const result = await sql.transaction([
+      sql`select set_config('app.user_id', ${data.user.id}, true)`,
+      sql`select site_role, status
+          from app.users
+          where auth_subject = ${data.user.id}
+          limit 1`,
+    ]);
+    const rows = result[1] ?? [];
     isAdmin = rows[0]?.site_role === "site_admin" && rows[0]?.status === "active";
   } catch {
     databaseReady = false;

@@ -13,7 +13,7 @@ async function adminContext() {
 
 export async function GET() {
   const context = await adminContext();
-  if (context.response || !context.user) return context.response;
+  if (context.response || !context.user) return context.response ?? Response.json({ error: "Unauthorized" }, { status: 401 });
   try {
     const sql = neon(process.env.DATABASE_URL!);
     const result = await sql.transaction([

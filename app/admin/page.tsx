@@ -1,6 +1,7 @@
 import { neon } from "@neondatabase/serverless";
 import { redirect } from "next/navigation";
 import AdminReviewPanel from "@/app/components/admin-review";
+import AdminManagement from "@/app/components/admin-management";
 import { auth } from "@/lib/auth/server";
 
 export const dynamic = "force-dynamic";
@@ -57,7 +58,8 @@ export default async function AdminPage() {
               <div className="stat-card"><div className="stat-top"><span>Agency governance</span></div><div className="stat-number" style={{ fontSize: 22 }}>Review</div><div className="stat-foot">Pending agency requests</div></div>
               <div className="stat-card"><div className="stat-top"><span>User governance</span></div><div className="stat-number" style={{ fontSize: 22 }}>Review</div><div className="stat-foot">Pending user accounts</div></div>
             </div>
-            <AdminReviewPanel />
+            <AdminManagement />
+            <div style={{ marginTop: 22 }}><AdminReviewPanel /></div>
           </>
         )}
         <p className="muted" style={{ marginTop: 20, fontSize: 12 }}>Development workspace only. Carrier access, policy binding and production administration remain disabled until separately configured and approved.</p>

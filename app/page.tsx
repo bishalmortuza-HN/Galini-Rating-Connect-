@@ -196,7 +196,7 @@ export default function Dashboard() {
       <label className="field-label">Primary location ZIP code</label><input className="modal-input" placeholder="e.g. 07001" maxLength={10} value={zip} onChange={e => setZip(e.target.value)}/>
       {submissionError && <div className="modal-info" role="alert"><ShieldCheck size={16}/> {submissionError}</div>}
       <div className="modal-info"><ShieldCheck size={16}/> Drafts are saved to your approved agency workspace. Carrier rating and binding are not triggered.</div>
-      <div className="modal-actions"><button className="secondary-button" onClick={() => setShowQuote(false)}>Cancel</button><button className="primary-button" disabled={!insured.trim() || !/^\\d{5}(-\\d{4})?$/.test(zip.trim()) || savingSubmission} onClick={createDraft}>{savingSubmission ? "Saving…" : "Create draft"} <ArrowRight size={15}/></button></div>
+      <div className="modal-actions"><button className="secondary-button" onClick={() => setShowQuote(false)}>Cancel</button><button className="primary-button" disabled={!insured.trim() || !/^\d{5}(-\d{4})?$/.test(zip.trim()) || savingSubmission} onClick={createDraft}>{savingSubmission ? "Saving…" : "Create draft"} <ArrowRight size={15}/></button></div>
     </div></div>}
   </main>;
 }

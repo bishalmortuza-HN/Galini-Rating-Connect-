@@ -34,7 +34,7 @@ const lines = [
 const initialSubmissions: Submission[] = [];
 const nav = [
   { group: "WORKSPACE", items: [
-    { name: "Overview", icon: LayoutDashboard }, { name: "New Quote", icon: Plus },
+    { name: "Overview", icon: LayoutDashboard }, { name: "AI Agent Workspace", icon: Sparkles }, { name: "New Quote", icon: Plus },
     { name: "Submissions", icon: ClipboardList }, { name: "Appetite Finder", icon: Sparkles },
     { name: "Quote Comparison", icon: SlidersHorizontal }, { name: "Policies & Renewals", icon: FileText },
   ]},
@@ -52,6 +52,10 @@ export default function Dashboard() {
   const [selectedLine, setSelectedLine] = useState("Commercial Package");
   const [insured, setInsured] = useState("");
   const [zip, setZip] = useState("");
+  const [stateCode, setStateCode] = useState("");
+  const [riskDescription, setRiskDescription] = useState("");
+  const [requestedCoverage, setRequestedCoverage] = useState("");
+  const [effectiveDate, setEffectiveDate] = useState("");
   const [mobileOpen, setMobileOpen] = useState(false);
   const [submissions, setSubmissions] = useState<Submission[]>(initialSubmissions);
   const [submissionsLoading, setSubmissionsLoading] = useState(true);
@@ -93,23 +97,29 @@ export default function Dashboard() {
   ), [submissions, query]);
 
   const chooseNav = (name: string) => {
+    if (name === "AI Agent Workspace") { window.location.assign("/ai-agents"); return; }
     setActive(name); setMobileOpen(false);
     if (name === "New Quote") setShowQuote(true);
   };
-  const createDraft = async () => {
-    if (!insured.trim() || !zip.trim() || savingSubmission) return;
+  const submitQuote = async () => {
+    if (!insured.trim() || !zip.trim() || !stateCode.trim() || riskDescription.trim().length < 30 || savingSubmission) return;
     setSavingSubmission(true);
     setSubmissionError("");
     try {
       const response = await fetch("/api/submissions", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ insured: insured.trim(), line: selectedLine, zip: zip.trim() }),
+        body: JSON.stringify({
+          insured: insured.trim(), line: selectedLine, zip: zip.trim(),
+          state: stateCode.trim().toUpperCase(), riskDescription: riskDescription.trim(),
+          requestedCoverage: requestedCoverage.trim(), requestedEffectiveDate: effectiveDate || null,
+        }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not save this submission.");
       setSubmissions(current => [data.submission as Submission, ...current]);
-      setInsured(""); setZip(""); setShowQuote(false); setActive("Submissions");
+      setInsured(""); setZip(""); setStateCode(""); setRiskDescription(""); setRequestedCoverage(""); setEffectiveDate("");
+      setShowQuote(false); setActive("Submissions");
     } catch (error) {
       setSubmissionError(error instanceof Error ? error.message : "Could not save this submission.");
     } finally {
@@ -189,13 +199,17 @@ export default function Dashboard() {
         <footer><span>© 2026 Galini Rate & Connect</span><span>Insurance workflow platform <i/> Prototype preview</span></footer>
       </div>
     </section>
-    {showQuote && <div className="modal-backdrop" onClick={() => setShowQuote(false)}><div className="quote-modal" onClick={e => e.stopPropagation()}><div className="modal-head"><div><div className="modal-kicker">NEW SUBMISSION</div><h2>Start an insurance quote</h2><p>Save a shared agency draft. No carrier is contacted or rated.</p></div><button className="icon-button" onClick={() => setShowQuote(false)} aria-label="Close"><X size={19}/></button></div>
+    {showQuote && <div className="modal-backdrop" onClick={() => setShowQuote(false)}><div className="quote-modal" onClick={e => e.stopPropagation()}><div className="modal-head"><div><div className="modal-kicker">NEW SUBMISSION</div><h2>Start an insurance quote</h2><p>Complete the risk details to submit this account for underwriting readiness review.</p></div><button className="icon-button" onClick={() => setShowQuote(false)} aria-label="Close"><X size={19}/></button></div>
       <label className="field-label">Line of business</label><div className="select-wrap"><select value={selectedLine} onChange={e => setSelectedLine(e.target.value)}>{lines.map(l => <option key={l.name}>{l.name}</option>)}</select><ChevronDown size={16}/></div>
       <label className="field-label">Named insured / business name</label><input className="modal-input" placeholder="Enter applicant or business name" value={insured} onChange={e => setInsured(e.target.value)}/>
       <label className="field-label">Primary location ZIP code</label><input className="modal-input" placeholder="e.g. 07001" maxLength={10} value={zip} onChange={e => setZip(e.target.value)}/>
+      <label className="field-label">State</label><input className="modal-input" placeholder="e.g. NJ" maxLength={2} value={stateCode} onChange={e => setStateCode(e.target.value.toUpperCase())}/>
+      <label className="field-label">Describe the business, property, vehicle or risk (at least 30 characters)</label><textarea className="modal-input" rows={4} placeholder="Explain the applicant's operations and the risk to be insured..." value={riskDescription} onChange={e => setRiskDescription(e.target.value)}/>
+      <label className="field-label">Requested coverage / limits (optional)</label><textarea className="modal-input" rows={2} placeholder="e.g. GL $1M/$2M, property limits, deductibles..." value={requestedCoverage} onChange={e => setRequestedCoverage(e.target.value)}/>
+      <label className="field-label">Requested effective date (optional)</label><input className="modal-input" type="date" value={effectiveDate} onChange={e => setEffectiveDate(e.target.value)}/>
       {submissionError && <div className="modal-info" role="alert"><ShieldCheck size={16}/> {submissionError}</div>}
-      <div className="modal-info"><ShieldCheck size={16}/> Drafts are saved to your approved agency workspace. Carrier rating and binding are not triggered.</div>
-      <div className="modal-actions"><button className="secondary-button" onClick={() => setShowQuote(false)}>Cancel</button><button className="primary-button" disabled={!insured.trim() || !/^\\d{5}(-\\d{4})?$/.test(zip.trim()) || savingSubmission} onClick={createDraft}>{savingSubmission ? "Saving…" : "Create draft"} <ArrowRight size={15}/></button></div>
+      <div className="modal-info"><ShieldCheck size={16}/> Submitting sends the account into your agency's underwriting review queue. Carrier portals are not contacted automatically, and no premium or binding confirmation is created.</div>
+      <div className="modal-actions"><button className="secondary-button" onClick={() => setShowQuote(false)}>Cancel</button><button className="primary-button" disabled={!insured.trim() || !/^\d{5}(-\d{4})?$/.test(zip.trim()) || !/^[A-Za-z]{2}$/.test(stateCode.trim()) || riskDescription.trim().length < 30 || savingSubmission} onClick={submitQuote}>{savingSubmission ? "Submitting…" : "Submit for review"} <ArrowRight size={15}/></button></div>
     </div></div>}
   </main>;
 }

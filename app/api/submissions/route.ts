@@ -63,7 +63,7 @@ export async function POST(request: Request) {
   if (!user) return Response.json({ error: "Sign in required." }, { status: 401 });
   if (!process.env.DATABASE_URL) return databaseUnavailable();
 
-  let body: { insured?: unknown; line?: unknown; zip?: unknown };
+  let body: { insured?: unknown; line?: unknown; zip?: unknown; state?: unknown; riskDescription?: unknown; requestedCoverage?: unknown; requestedEffectiveDate?: unknown };
   try {
     body = await request.json();
   } catch {
@@ -73,9 +73,17 @@ export async function POST(request: Request) {
   const insured = typeof body.insured === "string" ? body.insured.trim().slice(0, 180) : "";
   const line = typeof body.line === "string" ? body.line.trim() : "";
   const zip = typeof body.zip === "string" ? body.zip.trim() : "";
+  const state = typeof body.state === "string" ? body.state.trim().toUpperCase() : "";
+  const riskDescription = typeof body.riskDescription === "string" ? body.riskDescription.trim().slice(0, 12000) : "";
+  const requestedCoverage = typeof body.requestedCoverage === "string" ? body.requestedCoverage.trim().slice(0, 3000) : "";
+  const requestedEffectiveDate = typeof body.requestedEffectiveDate === "string" && body.requestedEffectiveDate.trim()
+    ? body.requestedEffectiveDate.trim() : null;
   if (insured.length < 2) return Response.json({ error: "Enter the named insured or business name." }, { status: 400 });
   if (!/^[A-Za-z0-9 /&().’'-]{2,80}$/.test(line)) return Response.json({ error: "Choose a valid line of business." }, { status: 400 });
   if (!/^\d{5}(-\d{4})?$/.test(zip)) return Response.json({ error: "Enter a valid 5-digit ZIP code or ZIP+4." }, { status: 400 });
+  if (!/^[A-Z]{2}$/.test(state)) return Response.json({ error: "Enter a valid two-letter US state abbreviation." }, { status: 400 });
+  if (riskDescription.length < 30) return Response.json({ error: "Describe the business, property, vehicle or risk in at least 30 characters." }, { status: 400 });
+  if (requestedEffectiveDate && !/^\d{4}-\d{2}-\d{2}$/.test(requestedEffectiveDate)) return Response.json({ error: "Enter a valid requested effective date." }, { status: 400 });
 
   try {
     const sql = neon(process.env.DATABASE_URL);
@@ -117,12 +125,35 @@ export async function POST(request: Request) {
         ),
         submission as (
           insert into app.submissions
-            (agency_id, applicant_id, created_by, line_of_business, status, idempotency_key, data_snapshot)
+            (agency_id, applicant_id, created_by, line_of_business, status, requested_effective_date, idempotency_key, data_snapshot)
           select ${membership.agency_id}::uuid, applicant.id, ${profile.id}::uuid,
-            ${line}, 'draft', ${idempotencyKey},
-            jsonb_build_object('zip', ${zip}, 'source', 'agency_workspace', 'rating_status', 'not_rated')
+            ${line}, 'appetite_review', ${requestedEffectiveDate}::date, ${idempotencyKey},
+            jsonb_build_object(
+              'zip', ${zip}, 'state', ${state}, 'risk_description', ${riskDescription},
+              'requested_coverage', ${requestedCoverage}, 'requested_effective_date', ${requestedEffectiveDate},
+              'source', 'agency_workspace', 'workflow_stage', 'underwriting_readiness_review',
+              'rating_status', 'not_rated', 'carrier_submission_status', 'not_submitted'
+            )
           from applicant
-          returning id, line_of_business, status, updated_at, data_snapshot
+          returning id, applicant_id, line_of_business, status, updated_at, data_snapshot
+        ),
+        commercial_risk as (
+          insert into app.commercial_risks
+            (applicant_id, legal_business_name, operations_description, state_code, zip_code, coverage_requirements)
+          select applicant_id, ${insured}, ${riskDescription}, ${state}, ${zip},
+            jsonb_build_object('requested', ${requestedCoverage})
+          from submission
+          where ${applicantType} = 'business'
+          returning id
+        ),
+        personal_risk as (
+          insert into app.personal_risks (applicant_id, line_of_business, risk_data)
+          select applicant_id, ${line},
+            jsonb_build_object('description', ${riskDescription}, 'state', ${state}, 'zip', ${zip},
+              'requested_coverage', ${requestedCoverage}, 'requested_effective_date', ${requestedEffectiveDate})
+          from submission
+          where ${applicantType} = 'individual'
+          returning id
         )
         select submission.id,
           'GRC-' || upper(left(replace(submission.id::text, '-', ''), 8)) as display_id,
@@ -136,7 +167,21 @@ export async function POST(request: Request) {
     ]);
     const row = created[1]?.[0];
     if (!row) throw new Error("Submission was not created.");
-    return Response.json({ submission: row }, { status: 201, headers: { "Cache-Control": "no-store" } });
+    return Response.json({
+      submission: row,
+      workflow: {
+        stage: "underwriting_readiness_review",
+        message: "Quote intake submitted to your agency workflow and saved for underwriting review.",
+        checks: [
+          { item: "Applicant and risk details saved", status: "complete" },
+          { item: "Agency access verified", status: "complete" },
+          { item: "Carrier appetite verification", status: "pending_manual_review" },
+          { item: "Carrier portal submission", status: "not_submitted" },
+          { item: "Carrier premium and bind", status: "not_available_without_authorized_carrier_connection" }
+        ],
+        nextStep: "Review the risk details, confirm carrier appetite, then submit through an authorized carrier portal and record the response."
+      }
+    }, { status: 201, headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error('[api/submissions] POST failed', error);
     return Response.json({ error: 'Could not save the submission. Verify your approved agency access and database connection.', code: 'SUBMISSION_SAVE_FAILED' }, { status: 503 });
